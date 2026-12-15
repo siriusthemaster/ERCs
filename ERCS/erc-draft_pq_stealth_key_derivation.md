@@ -2,7 +2,7 @@
 title: PQ Stealth Key Derivation
 description: Hardened hash-only derivation of stealth spending and viewing keys per ERC-5564 schemeId, so PQ meta-addresses restore across wallets
 author: Tom Max (@siriusthemaster)
-discussions-to: https://ethereum-magicians.org/t/TBD
+discussions-to: https://ethereum-magicians.org/t/pq-stealth-key-derivation-m-5564-schemeid-role-index-draft-erc/30792
 status: Draft
 type: Standards Track
 category: ERC
