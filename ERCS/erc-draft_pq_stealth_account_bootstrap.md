@@ -2,7 +2,7 @@
 title: PQ Stealth Account Bootstrap
 description: Stealth outputs as never-onchain accounts bound to a PQ key, spent first by one EIP-8141 frame tx that deploys, verifies and sweeps
 author: Tom Max (@siriusthemaster)
-discussions-to: https://ethereum-magicians.org/t/TBD
+discussions-to: https://ethereum-magicians.org/t/pq-stealth-account-bootstrap-spend-a-stealth-address-with-one-frame-transaction-draft-erc/30803
 status: Draft
 type: Standards Track
 category: ERC
