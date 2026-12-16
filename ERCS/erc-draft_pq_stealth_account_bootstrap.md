@@ -155,6 +155,43 @@ Estimates quoted on the PQAI call of 15 December 2026: Vitalik estimated account
 
 The validation prefix of the measured spend (proof 21,300 plus `VERIFY` 5,293, 26,593 gas) is far below 100,000. Whether the prefix of `MODE_PQ` with the factory call also fits is to be measured before this section is final.
 
+### Measurement plan
+
+No `deploy` frame, sponsored or `MODE_AND` result exists yet. This section says what will be measured and how, so that the numbers can be checked when they are added.
+
+What the specifications already fix. These values are calculated from EIP-8037 and EIP-8141, not measured. `L` is the length of the account's runtime code in octets, which is not final because the reference account is TBD.
+
+| Item | Calculated value | Source |
+| --- | --- | --- |
+| State gas of the `deploy` frame, `A` held ETH before | `1,530 x L` | EIP-8037, code deposit at an existing account |
+| State gas of the `deploy` frame, `A` never held ETH | `1,530 x (L + 120)` | EIP-8037, code deposit plus new account |
+| Largest `L` within `MAX_VERIFY_STATE_GAS`, `A` held ETH before | 326 octets | 1,530 x 326 = 498,780 |
+| Largest `L` within `MAX_VERIFY_STATE_GAS`, `A` never held ETH | 206 octets | 1,530 x (206 + 120) = 498,780 |
+
+The last row matters for the sponsored layout: an output that received only tokens has no account yet, so its `deploy` frame also pays for the account. A reference account longer than 206 octets could not make a sponsored first spend of such an output through the public mempool at the current cap. Both caps apply to the sum of the declared frame limits of the validation prefix, not to the gas used.
+
+Runs. All on hegota-devnet-0 (chain id 705632405) with fresh devnet keys.
+
+| Run | Setup | Values to report | Result |
+| --- | --- | --- | --- |
+| M1 | A `DEFAULT` frame of another account calls `FACTORY` for an `A` that never held ETH | execution gas of the factory call; state gas of code plus account | not measured yet |
+| M2 | Self-paid first spend, `MODE_PQ`, `A` funded with ETH | execution and state gas of every frame; gas of the whole transaction | not measured yet |
+| M3 | M2 with the execution limits of the validation prefix summing to 100,000, 100,001, 300,000 and 300,001 | accepted or rejected by the public RPC; included or not | not measured yet |
+| M4 | Sponsored first spend through the canonical paymaster, `A` holds only tokens | as M2, plus the `pay` and `post_op` frames and the state gas limits of the prefix | not measured yet |
+| M5 | M2 in `MODE_AND` | as M2, plus the secp256k1 proof frame | not measured yet |
+| M6 | M2 after a third party deployed `A`, so without the `deploy` frame | as M2; the difference to M2 is the full cost of deploying inside the spend | not measured yet |
+
+Method.
+
+1. M1, M2, M4, M5 and M6 are each repeated for at least three different outputs. A value that differs between repeats is reported as a range with its cause.
+2. Gas is read from the frame receipts (`gas_used.execution` and `gas_used.state`), and success from the frame statuses, not from the top-level `status`.
+3. The whole transaction is reported next to its calldata floor. The floor is expected to bind as in the measured spend, and the `deploy` frame adds its data (`salt || initcode`) to it. State gas is paid on top of the floor.
+4. Each result names the length and hash of the runtime code, the hash of `initcode`, the client version, the block and the transaction hash. State gas depends on `L`, so a result for another account is not a result for the reference account.
+5. The state gas of the `deploy` frame is compared with the calculated value. A difference is reported, not corrected.
+6. A run that is rejected or not included is reported as such, with the answer of the RPC.
+
+The 5,293 gas of the `VERIFY` frame above is that of the EIP-7851 template. The account of this ERC checks `key_id` and the claim in its own code, so its `VERIFY` gas is also to be measured (M2).
+
 ## Backwards Compatibility
 
 This is a new `schemeId`. Existing schemes, registries and announcers are unchanged. Senders need to support a meta-address of 1303 octets and must not assume the stealth address is an EOA. Wallets and exchanges that send to a contract address that has no code yet need checking.
