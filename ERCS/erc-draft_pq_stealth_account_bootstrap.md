@@ -126,7 +126,7 @@ Protocol verifier instead of a contract verifier. In our runs an SLH-DSA-SHA2-12
 
 ### Gas
 
-Figures come from a specification, a public receipt or our own measurements. Measured rows are from hegota-devnet-0 (chain id 705632405), run on 15 December 2026 with a fresh devnet key, and every transaction hash can be opened in the Dora explorer of the devnet (`https://dora.hegota-devnet-0.ethpandaops.io/tx/<hash>`).
+Figures come from a specification, a public receipt or our own measurements. The measured rows of this table are from hegota-devnet-0 (chain id 705632405), run on 15 December 2026 with a fresh devnet key. The first spend of this ERC was measured on 16 December 2026 and has its own section below. Every transaction hash can be opened in the Dora explorer of the devnet (`https://dora.hegota-devnet-0.ethpandaops.io/tx/<hash>`).
 
 | Item | Gas | Source |
 | --- | --- | --- |
@@ -141,7 +141,7 @@ Figures come from a specification, a public receipt or our own measurements. Mea
 | [EIP-7851](./eip-7851.md) migration of a stealth EOA, type 4 | 178,040 | tx `0x14ded70badc3be8e5634774b7336bde05370c2037fe068cfce1933b42034feb4` |
 | ERC-6538 registration of a 1,250-octet meta-address, once per recipient | 4,563,581 | tx `0x2d91b3ff33aa4097a11fc73582fba284f3466811a6a377b230c76ce3a912d755` |
 | SLH-DSA-SHA2-128s verification in a contract | 767,000 to 894,000 | our measurements, pq-measure |
-| `SECP256K1_VERIFIER` proof (`MODE_AND`) | 3,000 | EIP-8141 |
+| `SECP256K1_VERIFIER` proof frame (`MODE_AND`) | 3,100 | devnet, block 16569, tx `0x916e3beb0cd4b1ec43a30364bf89d80808ede4913c0b6a828cea2f2cd4ffdf4a` (EIP-8141 price 3,000 plus 100 warm access) |
 | `MAX_VERIFY_GAS` (validation prefix, proofs included) | 100,000 | EIP-8141 (300,000 under discussion) |
 | `MAX_VERIFY_STATE_GAS` | 500,000 | EIP-8141 |
 
@@ -149,15 +149,49 @@ Reading the 385,184. It is not the cost of verification. Of it, 367,744 gas (95.
 
 Receipts. The top-level `status` of a frame transaction is not part of the EIP-8141 receipt and different clients report it differently: the same receipt read 40 times through the public RPC returned 0x1 in 22 reads and 0x0 in 18, with every frame status 0x1. A status of 0x0 on the top level is not a failure. Tooling SHOULD derive success from the frame receipts.
 
-What the measurement covers. The measured spend starts from a stealth EOA that was migrated by EIP-7851 (code `0xef0101` plus a template that holds `keccak256(pk)` in slot 0). It has the same proof frame, `VERIFY` frame and `SENDER` frame as the self-paid layout of this ERC, and no `deploy` frame and no paymaster. So today a recipient pays 178,040 for the migration and 385,184 for the spend, 563,224 in two transactions, and the migration needs a secp256k1 signature that reveals the one-time public key. This ERC replaces the migration with a `deploy` frame inside the spend. The cost of that frame (the factory call, plus the state gas of the account's code, plus the state gas of the account itself if `A` held no ETH before) is not measured yet, and neither is the sponsored layout or `MODE_AND`. For an output funded with ETH, the 183,600 state gas of creating the account is already paid by the sender in the payment (204,600 is 21,000 plus 183,600).
+What the measurement covers. The measured spend starts from a stealth EOA that was migrated by EIP-7851 (code `0xef0101` plus a template that holds `keccak256(pk)` in slot 0). It has the same proof frame, `VERIFY` frame and `SENDER` frame as the self-paid layout of this ERC, and no `deploy` frame and no paymaster. So today a recipient pays 178,040 for the migration and 385,184 for the spend, 563,224 in two transactions, and the migration needs a secp256k1 signature that reveals the one-time public key. This ERC replaces the migration with a `deploy` frame inside the spend, which is measured in the next section. For an output funded with ETH, the 183,600 state gas of creating the account is already paid by the sender in the payment (204,600 is 21,000 plus 183,600).
 
 Estimates quoted on the PQAI call of 15 December 2026: Vitalik estimated account creation at about 200k after Glamsterdam, a verification of about 20k after aggregation and about 300k before it, with [EIP-8288](./eip-8288.md) covering accounts not yet onchain. These are stated estimates, not measurements. The measured account creation is 183,600, and the measured verification today is 21,300 per proof frame, unaggregated.
 
-The validation prefix of the measured spend (proof 21,300 plus `VERIFY` 5,293, 26,593 gas) is far below 100,000. Whether the prefix of `MODE_PQ` with the factory call also fits is to be measured before this section is final.
+The validation prefix of the measured spend (proof 21,300 plus `VERIFY` 5,293, 26,593 gas) is far below 100,000. The prefix of `MODE_PQ` with the factory call fits as well: it used 36,999 gas (see M2 and M3 below).
+
+### First spend with the `deploy` frame
+
+Measured on hegota-devnet-0 (chain id 705632405) on 16 December 2026, blocks 16525 to 16614, with fresh devnet keys. The account is a measurement build written for these runs, not the reference account, and it has not been reviewed. Its init code is 237 octets and its runtime code 226 octets. State gas depends on that length, so these results are not results for the final reference account. The hash of `ACCOUNT_INITCODE_PREFIX` in this build is `0xc0037922731a9050799ff10c8a2212eea06fe86620c6ed2a1be1954c92d19f28`. The tool, receipts and raw RPC answers are in the repository `siriusthemaster/erc8441-hegota-lifecycle` on GitHub.
+
+| Case | Gas of the transaction | Validation prefix, execution gas used | State gas of the `deploy` frame | Block | Transaction |
+| --- | --- | --- | --- | --- | --- |
+| Factory call by another account, `A` never held ETH | 572,164 | does not apply | 529,380 | 16525 | `0x12963a26ece30cd8199c15a19aeeef8f254eaabc060212b29a14a971e0526457` |
+| Self paid, `MODE_PQ` | 757,716 | 36,999 | 345,780 | 16527 | `0x2e49d68139f36c19795846a81021df832caeaf76326ad5c2e4e1fdc920182396` |
+| Self paid, `MODE_AND` | 768,084 | 40,141 | 345,780 | 16569 | `0x916e3beb0cd4b1ec43a30364bf89d80808ede4913c0b6a828cea2f2cd4ffdf4a` |
+| Sponsored, `MODE_PQ`, `A` held 1,000 wei | 770,068 | 48,703 | 345,780 | 16602 | `0x9e9808c7282cf937394c796b83e7844d4a06f2496d0cc7fb7edc41bc7e91fa32` |
+| Sponsored, `MODE_PQ`, `A` held nothing | 948,164 | 48,703 | 529,380 | 16607 | `0xb7491d89960a4f56e561ee715925830893c1d25bfcf6b06af80d64c46567bd9f` |
+| Sponsored, `MODE_AND`, `A` held ETH | 780,436 | 51,845 | 345,780 | 16614 | `0xc508a96a6e941afacf22f983a37658221b7dd5f1604f36f6cf2ff2f8d3037536` |
+
+Execution gas per frame in these transactions: leanSPHINCS proof 21,300, secp256k1 proof 3,100 (for `MODE_AND`, and for the signature of the sponsor), `deploy` 15,310, `VERIFY` of the account 389 in `MODE_PQ` and 431 in `MODE_AND`, `pay` 8,604, and `user_op` 12,295 for one ETH transfer or 170 for an empty batch. The `deploy` frame used 15,310 in every case. All frame statuses are 0x1.
+
+Reading the 757,716. It is the calldata floor of 411,936 plus 345,780 of state gas for the code of the account. The execution gas of the frames adds nothing on top of the floor. The migration and spend measured above cost 563,224 in two transactions, so with this build the single first spend costs 194,492 gas more. What it saves is the second transaction and the secp256k1 signature before the spend, not gas. The state gas falls by 1,530 for each octet of runtime code that the reference account saves.
+
+Limits of the validation prefix. Self-paid first spends were sent to the public RPC with prefix execution limits that sum to four values:
+
+| Sum of the limits | Answer of the public RPC | On chain |
+| --- | --- | --- |
+| 100,000 | accepted | block 16529, tx `0x436038bf826c867dfd4fe1666e1dd3c729fb79f65abbe23e21b1eaacd3cb79ed`, 36,999 used |
+| 100,001 | "frame transaction validation prefix exceeds the node verification budget" | not included within 45 seconds, tx `0x65c9158b4fe1981fe924b6b05dce7fd5c02de77ea89a2479b32dfb0bb805cf3a` |
+| 300,000 | "txErrorVerifyGasExceeded" | not included within 45 seconds, tx `0x34e26b29b22111db3fa77f95ef88a92b0402d651ccd540538a6cb186688336a7` |
+| 300,001 | "frame validation exceeds gas limit" | not included within 45 seconds, tx `0xf6783be7b330ce1873365cdc467732ad0dfc8a283b9b24a4a34032f9382a96d0` |
+
+So 100,000 was the cap in force on that day.
+
+State gas above the cap. The sponsored spend of an output that held nothing declared a state limit of 529,380 in its prefix, above `MAX_VERIFY_STATE_GAS`, and was still included (block 16607). The devnet did not enforce that cap for this transaction. Wallets should not rely on it.
+
+Paymaster. The sponsored cases use one instance of the reference paymaster source of EIP-8141, compiled for these runs. Whether its code is the one clients recognize as canonical is not confirmed.
+
+Receipts of the `deploy` frame. Clients report its gas differently. For the self-paid transaction in block 16527, one answer of the public RPC gave `gasUsed` as 361,090, which is execution plus state, and another gave 15,310 with the state gas in its own field. Tooling should read the state gas field before it adds or compares frame gas.
 
 ### Measurement plan
 
-No `deploy` frame, sponsored or `MODE_AND` result exists yet. This section says what will be measured and how, so that the numbers can be checked when they are added.
+This section says what is measured and how, so that the numbers can be checked, and which parts are still open.
 
 What the specifications already fix. These values are calculated from EIP-8037 and EIP-8141, not measured. `L` is the length of the account's runtime code in octets, which is not final because the reference account is TBD.
 
@@ -168,29 +202,29 @@ What the specifications already fix. These values are calculated from EIP-8037 a
 | Largest `L` within `MAX_VERIFY_STATE_GAS`, `A` held ETH before | 326 octets | 1,530 x 326 = 498,780 |
 | Largest `L` within `MAX_VERIFY_STATE_GAS`, `A` never held ETH | 206 octets | 1,530 x (206 + 120) = 498,780 |
 
-The last row matters for the sponsored layout: an output that received only tokens has no account yet, so its `deploy` frame also pays for the account. A reference account longer than 206 octets could not make a sponsored first spend of such an output through the public mempool at the current cap. Both caps apply to the sum of the declared frame limits of the validation prefix, not to the gas used.
+The last row matters for the sponsored layout: an output that received only tokens has no account yet, so its `deploy` frame also pays for the account. A reference account longer than 206 octets could not make a sponsored first spend of such an output through the public mempool where the current cap is enforced. The measurement build has 226. Both caps apply to the sum of the declared frame limits of the validation prefix, not to the gas used.
 
 Runs. All on hegota-devnet-0 (chain id 705632405) with fresh devnet keys.
 
 | Run | Setup | Values to report | Result |
 | --- | --- | --- | --- |
-| M1 | A `DEFAULT` frame of another account calls `FACTORY` for an `A` that never held ETH | execution gas of the factory call; state gas of code plus account | not measured yet |
-| M2 | Self-paid first spend, `MODE_PQ`, `A` funded with ETH | execution and state gas of every frame; gas of the whole transaction | not measured yet |
-| M3 | M2 with the execution limits of the validation prefix summing to 100,000, 100,001, 300,000 and 300,001 | accepted or rejected by the public RPC; included or not | not measured yet |
-| M4 | Sponsored first spend through the canonical paymaster, `A` holds only tokens | as M2, plus the `pay` and `post_op` frames and the state gas limits of the prefix | not measured yet |
-| M5 | M2 in `MODE_AND` | as M2, plus the secp256k1 proof frame | not measured yet |
+| M1 | A `DEFAULT` frame of another account calls `FACTORY` for an `A` that never held ETH | execution gas of the factory call; state gas of code plus account | execution 15,310, state 529,380 (code 345,780, account 183,600), one output, block 16525 |
+| M2 | Self-paid first spend, `MODE_PQ`, `A` funded with ETH | execution and state gas of every frame; gas of the whole transaction | transaction 757,716, prefix 36,999, block 16527; frames above |
+| M3 | M2 with the execution limits of the validation prefix summing to 100,000, 100,001, 300,000 and 300,001 | accepted or rejected by the public RPC; included or not | 100,000 accepted and included in block 16529; 100,001, 300,000 and 300,001 rejected by the RPC and not included |
+| M4 | Sponsored first spend through the canonical paymaster, `A` holds only tokens | as M2, plus the `pay` and `post_op` frames and the state gas limits of the prefix | measured without tokens: blocks 16602 and 16607; a token-only output, the reimbursement and `post_op` are not measured yet |
+| M5 | M2 in `MODE_AND` | as M2, plus the secp256k1 proof frame | transaction 768,084, secp256k1 proof frame 3,100, block 16569 |
 | M6 | M2 after a third party deployed `A`, so without the `deploy` frame | as M2; the difference to M2 is the full cost of deploying inside the spend | not measured yet |
 
 Method.
 
-1. M1, M2, M4, M5 and M6 are each repeated for at least three different outputs. A value that differs between repeats is reported as a range with its cause.
+1. M1, M2, M4, M5 and M6 are each repeated for at least three different outputs. A value that differs between repeats is reported as a range with its cause. This is still open: the results above are single transactions per case. Only the execution gas of the `deploy` frame was read on more outputs, with the same value on all seven.
 2. Gas is read from the frame receipts (`gas_used.execution` and `gas_used.state`), and success from the frame statuses, not from the top-level `status`.
 3. The whole transaction is reported next to its calldata floor. The floor is expected to bind as in the measured spend, and the `deploy` frame adds its data (`salt || initcode`) to it. State gas is paid on top of the floor.
 4. Each result names the length and hash of the runtime code, the hash of `initcode`, the client version, the block and the transaction hash. State gas depends on `L`, so a result for another account is not a result for the reference account.
-5. The state gas of the `deploy` frame is compared with the calculated value. A difference is reported, not corrected.
+5. The state gas of the `deploy` frame is compared with the calculated value. A difference is reported, not corrected. In the runs so far it equals the calculated value for `L` = 226 in both cases.
 6. A run that is rejected or not included is reported as such, with the answer of the RPC.
 
-The 5,293 gas of the `VERIFY` frame above is that of the EIP-7851 template. The account of this ERC checks `key_id` and the claim in its own code, so its `VERIFY` gas is also to be measured (M2).
+The 5,293 gas of the `VERIFY` frame above is that of the EIP-7851 template. The account of this ERC checks `key_id` and the claim in its own code, and its `VERIFY` frame used 389 gas in `MODE_PQ` and 431 in `MODE_AND` in the measurement build.
 
 ## Backwards Compatibility
 
@@ -200,18 +234,18 @@ This is a new `schemeId`. Existing schemes, registries and announcers are unchan
 
 Measured on hegota-devnet-0 on 15 December 2026, from a stealth address of ERC-8441 scheme 3 migrated with EIP-7851 (so without the `deploy` frame): a leanSPHINCS proof frame, a `VERIFY` that approves, and a `SENDER` transfer were included with all frame statuses 0x1 (receipts in Gas). An ECDSA transaction from the same stealth key was not included after the migration (nonce unchanged), and the account code and `slot0 = keccak256(pk)` matched the key derived from the recipient seed.
 
-To be run with the ecrecover lockout harness (repository `siriusthemaster/ecrecover-lockout-harness` on GitHub) on hegota-devnet-0 once a reference account exists. No result is claimed yet for these:
+To be run with the ecrecover lockout harness (repository `siriusthemaster/ecrecover-lockout-harness` on GitHub) on hegota-devnet-0 once a reference account exists. Cases 2, 3, 6 and 10 have first results with the measurement build of the Gas section, noted below. No result is claimed yet for the others:
 
 1. Address derivation: fixed `ss`, meta-address and `initcode` give a fixed `A` (vector to be published with the reference account).
-2. Self-paid first spend: proof, deploy, `self_verify`, sweep. Expected: included, `A` deployed, balance swept.
-3. Sponsored first spend with the canonical paymaster and a token-only output. Expected: included, paymaster reimbursed from the sweep.
+2. Self-paid first spend: proof, deploy, `self_verify`, sweep. Expected: included, `A` deployed, balance swept. Measurement build: included in block 16527 with code at `A` and an ETH transfer out of `A`, tx `0x2e49d68139f36c19795846a81021df832caeaf76326ad5c2e4e1fdc920182396`.
+3. Sponsored first spend with the canonical paymaster and a token-only output. Expected: included, paymaster reimbursed from the sweep. Measurement build: a sponsored spend of an output that held nothing was included in block 16607, tx `0xb7491d89960a4f56e561ee715925830893c1d25bfcf6b06af80d64c46567bd9f`. The token and the reimbursement are not measured yet.
 4. Forged leanSPHINCS signature. Expected: the transaction is invalid at the proof frame and never reaches the account.
 5. Wrong `claim_key` (valid signature under another key). Expected: `VERIFY` reverts on the `key_id` check, transaction invalid.
-6. `MODE_AND` without the secp256k1 claim. Expected: invalid.
+6. `MODE_AND` without the secp256k1 claim. Expected: invalid. Measurement build: the RPC returned the hash `0x3c4e6cd4c6651ef010d95559575b7498242c90bf80915a117e3a67fedcb0663a` without an error, the transaction was not included within 90 seconds, and `A` has no code.
 7. Third party deploys `A` first. Expected: harmless, the recipient spends with the basic prefix.
 8. Pre-break ECDSA attacker with `k_spend + t`. Expected: cannot spend in `MODE_PQ` or `MODE_AND`.
 9. The account never calls `ecrecover`, so [EIP-8151](./eip-8151.md) does not change its behaviour (harness lockout cases).
-10. Validation prefix gas against 100,000 and 300,000 caps, with the factory call included.
+10. Validation prefix gas against 100,000 and 300,000 caps, with the factory call included. Measurement build: 36,999 used; a limit sum of 100,000 is accepted, 100,001 and 300,000 are not (see Gas).
 
 ## Security Considerations
 
