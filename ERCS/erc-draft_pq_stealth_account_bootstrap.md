@@ -182,6 +182,8 @@ Spend-time linkability. The first spend reveals `claim_key`, which is in the rec
 
 Linkability through the sponsor. A paymaster sees which outputs it sponsors and when. Sweeping several outputs to one destination in one transaction links them. Recipients SHOULD sweep outputs in separate transactions, MAY use the canonical paymaster rather than a party that keeps logs, and SHOULD NOT reuse a destination across outputs that must stay unlinked.
 
+Failed sweep in the sponsored layout. The canonical paymaster approves payment in the `pay` frame, before the `user_op` frame runs the sweep, and it is reimbursed only from inside that sweep. If the sweep fails after validation has passed, for example because the token pauses or blocks the transfer or the balance has already moved, the paymaster still pays the transaction's gas and gets no reimbursement. The paymaster therefore carries the risk of a failed sweep. It can simulate the sweep while it validates, but a simulation cannot rule out a token that pauses later or a balance that moves before inclusion. Paymasters MAY limit sponsorship to tokens whose transfer cannot fail for that address.
+
 Forgery and denial of service. A forged proof makes the transaction invalid before any account code runs, and validation work is bounded by `MAX_VERIFY_GAS`. Accounts MUST NOT verify PQ signatures with contract verifiers in the validation prefix: in our runs forged SLH-DSA signatures burn 806k to 855k gas before reverting.
 
 Before the first spend. In `MODE_PQ` a quantum adversary who recovers `k_spend` from the registry, or `t` from the announcement, still cannot spend: the account accepts only the committed PQ key. The sender and a delegated scanner know `ss` and `A` but hold no signing key.
