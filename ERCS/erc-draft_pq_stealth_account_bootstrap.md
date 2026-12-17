@@ -170,6 +170,22 @@ Measured on hegota-devnet-0 (chain id 705632405) on 16 December 2026, blocks 165
 
 Execution gas per frame in these transactions: leanSPHINCS proof 21,300, secp256k1 proof 3,100 (for `MODE_AND`, and for the signature of the sponsor), `deploy` 15,310, `VERIFY` of the account 389 in `MODE_PQ` and 431 in `MODE_AND`, `pay` 8,604, and `user_op` 12,295 for one ETH transfer or 170 for an empty batch. The `deploy` frame used 15,310 in every case. All frame statuses are 0x1.
 
+Repeat outputs. The method below asks for three outputs per case. These are the outputs that exist, all on hegota-devnet-0 and read from their receipts; a case with one output has its repeats marked as not measured yet.
+
+| Case | Outputs | Gas of the transaction on each | Blocks | Transactions |
+| --- | --- | --- | --- | --- |
+| Self paid, `MODE_PQ` (M2) | 4 | 757,716† on all four | 16527 (16 Dec), 17321 (16 Dec), 21428 (17 Dec), 21576 (17 Dec) | `0x2e49d68139f36c19795846a81021df832caeaf76326ad5c2e4e1fdc920182396`, `0x03cab5630b15e988e27469277ab08378739998ec9a5660007c6cb325c631a694`, `0x720eff1d6da20c34c322410a0fe39e1c4ca2910fc42df257ac9b9b503d90e28a`, `0xbb793b0494c5e4d66cbada84c678ffe013417e00d889bf18d301a5f413e4e197` |
+| ERC-5564 payment of ETH to a fresh address, type 2 | 3 | 204,600 on all three | 8472 (15 Dec), 21427 (17 Dec), 21574 (17 Dec) | `0xe62c403dbd591455c3094270a4f8cea8558720a6d81c32d4e97f27c31c6e6f7f`, `0x5c3fbaf6eb122def3787b6c343295a1bb3b1a5d53ae47b5f0bc37cbcbd1320e7`, `0x75cc30061e098061e741b7fbc6dd4d9bf796a4bec7c7f051c0804b30653d4857` |
+| Factory call by another account, `A` never held ETH (M1) | 1 | 572,164 | 16525 | repeats not measured yet |
+| Self paid, `MODE_AND` (M5) | 1 | 768,084† | 16569 | repeats not measured yet |
+| Sponsored, `MODE_PQ`, `A` held 1,000 wei (M4) | 1 | 770,068† | 16602 | repeats not measured yet |
+| Sponsored, `MODE_PQ`, `A` held nothing (M4) | 1 | 948,164† | 16607 | repeats not measured yet |
+| Sponsored, `MODE_AND`, `A` held ETH (M4) | 1 | 780,436† | 16614 | repeats not measured yet |
+| Spend of a migrated stealth EOA, transfer to an existing account | 1 | 385,184† | 8510 (15 Dec) | repeats not measured yet |
+| The same spend sweeping to a fresh address | 1 | 568,976† | 8512 (15 Dec) | repeats not measured yet |
+
+The M2 repeats are the control runs of the third party, born-PQ and PQ-to-PQ measurements below and in the same repository. All four used the same account build, and every frame status is 0x1. The M6 and "sender deploys" cases below already have three outputs each.
+
 Reading the 757,716. It is the calldata floor of 411,936 plus 345,780 of state gas for the code of the account. The execution gas of the frames adds nothing on top of the floor. The migration and spend measured above cost 563,224 in two transactions, so with this build the single first spend costs 194,492 gas more. What it saves is the second transaction and the secp256k1 signature before the spend, not gas. The state gas falls by 1,530 for each octet of runtime code that the reference account saves.
 
 Limits of the validation prefix. Self-paid first spends were sent to the public RPC with prefix execution limits that sum to four values:
@@ -217,7 +233,7 @@ Runs. All on hegota-devnet-0 (chain id 705632405) with fresh devnet keys.
 
 Method.
 
-1. M1, M2, M4, M5 and M6 are each repeated for at least three different outputs. A value that differs between repeats is reported as a range with its cause. This is still open for M1 to M5: their results above are single transactions per case. Only the execution gas of the `deploy` frame was read on more outputs, with the same value on all seven. M6 was run on three funded outputs and one empty output.
+1. M1, M2, M4, M5 and M6 are each repeated for at least three different outputs. A value that differs between repeats is reported as a range with its cause. M2 now has four outputs with the same value and M6 has three (see Repeat outputs). This is still open for M1, M4 and M5: their results above are single transactions per case. Only the execution gas of the `deploy` frame was read on more outputs, with the same value on all seven. M6 was run on three funded outputs and one empty output.
 2. Gas is read from the frame receipts (`gas_used.execution` and `gas_used.state`), and success from the frame statuses, not from the top-level `status`.
 3. The whole transaction is reported next to its calldata floor. The floor is expected to bind as in the measured spend, and the `deploy` frame adds its data (`salt || initcode`) to it. State gas is paid on top of the floor.
 4. Each result names the length and hash of the runtime code, the hash of `initcode`, the client version, the block and the transaction hash. State gas depends on `L`, so a result for another account is not a result for the reference account.
