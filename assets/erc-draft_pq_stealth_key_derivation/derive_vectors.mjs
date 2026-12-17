@@ -10,10 +10,10 @@ import { ml_kem768 } from '@noble/post-quantum/ml-kem.js';
 import { slh_dsa_sha2_128s } from '@noble/post-quantum/slh-dsa.js';
 import { mnemonicToSeedSync } from '@scure/bip39';
 
-const te = new TextEncoder();
+const enc = new TextEncoder();
 const hex = (b) => '0x' + Buffer.from(b).toString('hex');
 const H = 2 ** 31;
-const MASTER_KEY_DOMAIN = te.encode('Ethereum PQ seed'); // same master as ERC-8517
+const MASTER_KEY_DOMAIN = enc.encode('Ethereum PQ seed'); // same master as ERC-8517
 const PURPOSE = 5564;
 const N = secp256k1.Point.Fn.ORDER;
 
@@ -24,7 +24,7 @@ function child([k, c], i) {
   const I = hmac(sha512, c, d); return [I.slice(0, 32), I.slice(32)];
 }
 function node(seed, path) { let n = master(seed); for (const i of path) n = child(n, i); return n; }
-function info(alg, L) { const a = te.encode(alg); const o = new Uint8Array(a.length + 3); o.set(a); new DataView(o.buffer).setUint16(a.length, L, false); o[a.length + 2] = 0; return o.slice(0, a.length + 2); }
+function info(alg, L) { const a = enc.encode(alg); const o = new Uint8Array(a.length + 3); o.set(a); new DataView(o.buffer).setUint16(a.length, L, false); o[a.length + 2] = 0; return o.slice(0, a.length + 2); }
 // component = HKDF-Expand-SHA256(node_key, ascii(alg) || be16(L), L)
 const comp = (key, alg, L) => expand(sha256, key, info(alg, L), L);
 function scalar(key) { const okm = comp(key, 'secp256k1', 48); let x = 0n; for (const b of okm) x = (x << 8n) | BigInt(b); const s = (x % (N - 1n)) + 1n; return s; }
