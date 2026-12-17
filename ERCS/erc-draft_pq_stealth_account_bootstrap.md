@@ -122,7 +122,7 @@ Reuse of ERC-8441. The announcement layer, the view tag and the scanner are unch
 
 `MODE_AND`. Funds move only with both a PQ and a secp256k1 signature, so a break of either scheme alone does not move them and no rule outside the account has to switch ECDSA off. The cost is liveness: both keys must be kept. Deriving both from one seed addresses that.
 
-Protocol verifier instead of a contract verifier. In our runs an SLH-DSA-SHA2-128s verification in a contract costs 767k to 894k gas, and forged signatures burn 806k to 855k gas before reverting. Neither fits a 100k or 300k validation budget. On hegota-devnet-0 on 15 December 2026 we sent 38 SLH-DSA cases (32 valid, 6 forged or malformed) as contract-verified proof frames to the public RPC at validation budgets of 100,000, 300,000, 1,043,100 and 2,000,000: 152 sends, and none of them was included on chain. At 300,000, 1,043,100 and 2,000,000, 27 of the 38 responses at each budget list all seven client families (geth, reth, nethermind, erigon, ethrex, besu, nimbus-eth1) rejecting the transaction at the mempool, and the other 11 carry only the top-level error txErrorVerifyGasExceeded. At 100,000, 37 were rejected and one (a valid case) returned a hash but never appeared on chain. The leanSPHINCS protocol verifier is priced at 21,200 gas.
+Protocol verifier instead of a contract verifier. In our runs an SLH-DSA-SHA2-128s verification in a contract costs 767k to 894k gas, and forged signatures burn 806k to 855k gas before reverting. Neither fits a 100k or 300k validation budget. On hegota-devnet-0 on 15 December 2026 we sent 38 SLH-DSA cases (32 valid, 6 forged or malformed) as contract-verified proof frames to the public RPC at validation budgets of 100,000, 300,000, 1,043,100 and 2,000,000: 152 sends, and none of them was included on chain. At 300,000, 1,043,100 and 2,000,000, 27 of the 38 responses at each budget list all seven client families (geth, reth, nethermind, erigon, ethrex, besu, nimbus-eth1) rejecting the transaction at the mempool, and the other 11 carry only the top-level error txErrorVerifyGasExceeded. At 100,000, 37 were rejected and one (a valid case) returned a hash but never appeared on chain. The leanSPHINCS protocol verifier is priced at 21,200 gas‡.
 
 ### Gas
 
@@ -145,15 +145,15 @@ Figures come from a specification, a public receipt or our own measurements. The
 | `MAX_VERIFY_GAS` (validation prefix, proofs included) | 100,000 | EIP-8141 (300,000 under discussion) |
 | `MAX_VERIFY_STATE_GAS` | 500,000 | EIP-8141 |
 
-Reading the 385,184. It is not the cost of verification. Of it, 367,744 gas (95.5%) is the calldata floor on the 5,746-octet proof (64 gas per octet), 17,440 is the floor on the other frame bytes plus the 12,000 base, and the leanSPHINCS verification, 21,300, sits on the standard side and adds nothing on top of the floor. The transaction pays the floor, because the floor is higher than the standard side (intrinsic plus frame execution), which comes to about 140,570 gas. The sweep to a fresh address costs 183,792 more (568,976 - 385,184), and 183,600 of that is the state gas of creating the new account, as the sweep frame receipt shows. The remaining 192 gas is the floor on three more octets, because the swept value of the second transaction takes 8 octets and that of the first 5 (64 gas per octet). Quote the 385,184 together with this explanation. It falls with the proof size, for example under aggregation, not with the verification price.
+Reading the 385,184. It is not the cost of verification. Of it, 367,744† gas (95.5%†) is the calldata floor on the 5,746-octet† proof (64 gas per octet), 17,440 is the floor on the other frame bytes plus the 12,000 base, and the leanSPHINCS verification, 21,300†, sits on the standard side and adds nothing on top of the floor. The transaction pays the floor, because the floor is higher than the standard side (intrinsic plus frame execution), which comes to about 140,570† gas. The sweep to a fresh address costs 183,792 more (568,976† - 385,184†), and 183,600 of that is the state gas of creating the new account, as the sweep frame receipt shows. The remaining 192 gas is the floor on three more octets, because the swept value of the second transaction takes 8 octets and that of the first 5 (64 gas per octet). Quote the 385,184† together with this explanation. It falls with the proof size, for example under aggregation, not with the verification price.
 
 Receipts. The top-level `status` of a frame transaction is not part of the EIP-8141 receipt and different clients report it differently: the same receipt read 40 times through the public RPC returned 0x1 in 22 reads and 0x0 in 18, with every frame status 0x1. A status of 0x0 on the top level is not a failure. Tooling SHOULD derive success from the frame receipts.
 
-What the measurement covers. The measured spend starts from a stealth EOA that was migrated by EIP-7851 (code `0xef0101` plus a template that holds `keccak256(pk)` in slot 0). It has the same proof frame, `VERIFY` frame and `SENDER` frame as the self-paid layout of this ERC, and no `deploy` frame and no paymaster. So today a recipient pays 178,040 for the migration and 385,184 for the spend, 563,224 in two transactions, and the migration needs a secp256k1 signature that reveals the one-time public key. This ERC replaces the migration with a `deploy` frame inside the spend, which is measured in the next section. For an output funded with ETH, the 183,600 state gas of creating the account is already paid by the sender in the payment (204,600 is 21,000 plus 183,600).
+What the measurement covers. The measured spend starts from a stealth EOA that was migrated by EIP-7851 (code `0xef0101` plus a template that holds `keccak256(pk)` in slot 0). It has the same proof frame, `VERIFY` frame and `SENDER` frame as the self-paid layout of this ERC, and no `deploy` frame and no paymaster. So today a recipient pays 178,040 for the migration and 385,184† for the spend, 563,224† in two transactions, and the migration needs a secp256k1 signature that reveals the one-time public key. This ERC replaces the migration with a `deploy` frame inside the spend, which is measured in the next section. For an output funded with ETH, the 183,600 state gas of creating the account is already paid by the sender in the payment (204,600 is 21,000 plus 183,600).
 
-Estimates quoted on the PQAI call of 15 December 2026: Vitalik estimated account creation at about 200k after Glamsterdam, a verification of about 20k after aggregation and about 300k before it, with [EIP-8288](./eip-8288.md) covering accounts not yet onchain. These are stated estimates, not measurements. The measured account creation is 183,600, and the measured verification today is 21,300 per proof frame, unaggregated.
+Estimates quoted on the PQAI call of 15 December 2026: Vitalik estimated account creation at about 200k after Glamsterdam, a verification of about 20k after aggregation and about 300k before it, with [EIP-8288](./eip-8288.md) covering accounts not yet onchain. These are stated estimates, not measurements. The measured account creation is 183,600, and the measured verification today is 21,300† per proof frame, unaggregated.
 
-The validation prefix of the measured spend (proof 21,300 plus `VERIFY` 5,293, 26,593 gas) is far below 100,000. The prefix of `MODE_PQ` with the factory call fits as well: it used 36,999 gas (see M2 and M3 below).
+The validation prefix of the measured spend (proof 21,300† plus `VERIFY` 5,293, 26,593† gas) is far below 100,000. The prefix of `MODE_PQ` with the factory call fits as well: it used 36,999† gas (see M2 and M3 below).
 
 ### First spend with the `deploy` frame
 
@@ -168,7 +168,7 @@ Measured on hegota-devnet-0 (chain id 705632405) on 16 December 2026, blocks 165
 | Sponsored, `MODE_PQ`, `A` held nothing | 948,164† | 48,703† | 529,380 | 16607 | `0xb7491d89960a4f56e561ee715925830893c1d25bfcf6b06af80d64c46567bd9f` |
 | Sponsored, `MODE_AND`, `A` held ETH | 780,436† | 51,845† | 345,780 | 16614 | `0xc508a96a6e941afacf22f983a37658221b7dd5f1604f36f6cf2ff2f8d3037536` |
 
-Execution gas per frame in these transactions: leanSPHINCS proof 21,300, secp256k1 proof 3,100 (for `MODE_AND`, and for the signature of the sponsor), `deploy` 15,310, `VERIFY` of the account 389 in `MODE_PQ` and 431 in `MODE_AND`, `pay` 8,604, and `user_op` 12,295 for one ETH transfer or 170 for an empty batch. The `deploy` frame used 15,310 in every case. All frame statuses are 0x1.
+Execution gas per frame in these transactions: leanSPHINCS proof 21,300†, secp256k1 proof 3,100 (for `MODE_AND`, and for the signature of the sponsor), `deploy` 15,310, `VERIFY` of the account 389 in `MODE_PQ` and 431 in `MODE_AND`, `pay` 8,604, and `user_op` 12,295 for one ETH transfer or 170 for an empty batch. The `deploy` frame used 15,310 in every case. All frame statuses are 0x1.
 
 Repeat outputs. The method below asks for three outputs per case. These are the outputs that exist, all on hegota-devnet-0 and read from their receipts; a case with one output has its repeats marked as not measured yet.
 
@@ -186,13 +186,13 @@ Repeat outputs. The method below asks for three outputs per case. These are the 
 
 The M2 repeats are the control runs of the third party, born-PQ and PQ-to-PQ measurements below and in the same repository. All four used the same account build, and every frame status is 0x1. The M6 and "sender deploys" cases below already have three outputs each.
 
-Reading the 757,716. It is the calldata floor of 411,936 plus 345,780 of state gas for the code of the account. The execution gas of the frames adds nothing on top of the floor. The migration and spend measured above cost 563,224 in two transactions, so with this build the single first spend costs 194,492 gas more. What it saves is the second transaction and the secp256k1 signature before the spend, not gas. The state gas falls by 1,530 for each octet of runtime code that the reference account saves.
+Reading the 757,716†. It is the calldata floor of 411,936† plus 345,780 of state gas for the code of the account. The execution gas of the frames adds nothing on top of the floor. The migration and spend measured above cost 563,224† in two transactions, so with this build the single first spend costs 194,492† gas more. What it saves is the second transaction and the secp256k1 signature before the spend, not gas. The state gas falls by 1,530 for each octet of runtime code that the reference account saves.
 
 Limits of the validation prefix. Self-paid first spends were sent to the public RPC with prefix execution limits that sum to four values:
 
 | Sum of the limits | Answer of the public RPC | On chain |
 | --- | --- | --- |
-| 100,000 | accepted | block 16529, tx `0x436038bf826c867dfd4fe1666e1dd3c729fb79f65abbe23e21b1eaacd3cb79ed`, 36,999 used |
+| 100,000 | accepted | block 16529, tx `0x436038bf826c867dfd4fe1666e1dd3c729fb79f65abbe23e21b1eaacd3cb79ed`, 36,999† used |
 | 100,001 | "frame transaction validation prefix exceeds the node verification budget" | not included within 45 seconds, tx `0x65c9158b4fe1981fe924b6b05dce7fd5c02de77ea89a2479b32dfb0bb805cf3a` |
 | 300,000 | "txErrorVerifyGasExceeded" | not included within 45 seconds, tx `0x34e26b29b22111db3fa77f95ef88a92b0402d651ccd540538a6cb186688336a7` |
 | 300,001 | "frame validation exceeds gas limit" | not included within 45 seconds, tx `0xf6783be7b330ce1873365cdc467732ad0dfc8a283b9b24a4a34032f9382a96d0` |
@@ -261,7 +261,7 @@ Measured on hegota-devnet-0 (chain id 705632405) on 16 December 2026, blocks 173
 
 Frames of the four owner spends, the same in all, all status 0x1: leanSPHINCS proof 21,300†, `VERIFY` 389, `user_op` 12,295, state gas 0.
 
-Reading the 365,428. The owner spend costs 365,428 less than the control (757,716 minus 392,288): 345,780 of state gas for the code, which the account that deploys pays instead, and 19,648 of calldata floor on the `deploy` frame data. The factory call for an output that holds nothing costs 183,600 more than for a funded output (560,718 minus 377,118), the state gas of the new account. Factory calls with a zero octet in the salt were 12 gas cheaper in other runs, so 377,118 is not a constant. The tool, receipts and raw RPC answers are in the repository `siriusthemaster/erc8441-hegota-lifecycle`, folder `runs/20261216T211158Z-pqsab-third-party`.
+Reading the 365,428. The owner spend costs 365,428 less than the control (757,716† minus 392,288†): 345,780 of state gas for the code, which the account that deploys pays instead, and 19,648 of calldata floor on the `deploy` frame data. The factory call for an output that holds nothing costs 183,600 more than for a funded output (560,718 minus 377,118), the state gas of the new account. Factory calls with a zero octet in the salt were 12 gas cheaper in other runs, so 377,118 is not a constant. The tool, receipts and raw RPC answers are in the repository `siriusthemaster/erc8441-hegota-lifecycle`, folder `runs/20261216T211158Z-pqsab-third-party`.
 
 ### Sender deploys and funds `A` (measured alternative)
 
@@ -278,11 +278,18 @@ This ERC says the sender MUST NOT deploy `A`. To show what that rule costs and b
 | Output 3 | Factory call by the sender with 0.05 ETH | 566,718 | 21435 | `0x9221bcfead280140c688d1c00d108e4a1debe0bbb63b74fd2826296ef38b0b8d` |
 | Output 3 | First spend, no `deploy` frame | 392,288† | 21437 | `0x35b17aa8b12b6df128c78d8dc50afb88df29d5d75b6b101eaddee5915559d859` |
 
-Payment plus first spend: 962,316 under this ERC and 958,994 when the sender deploys (output 1). The sender pays 362,106 more and the recipient 365,428 less. The totals are about the same; the cost moves from recipient to sender. In return the code, and with it `key_id`, is on chain while the output is unspent, which links the output to the meta-address before the spend. That is the reason for the rule. The third factory call was 12 gas more than the other two, probably a zero octet in the salt (not checked). Files: same repository, folder `runs/20261217T105630Z-pqsab-born-pq`.
+Payment plus first spend: 962,316† under this ERC and 958,994† when the sender deploys (output 1). The sender pays 362,106 more and the recipient 365,428 less. The totals are about the same; the cost moves from recipient to sender. In return the code, and with it `key_id`, is on chain while the output is unspent, which links the output to the meta-address before the spend. That is the reason for the rule. The third factory call was 12 gas more than the other two, probably a zero octet in the salt (not checked). Files: same repository, folder `runs/20261217T105630Z-pqsab-born-pq`.
 
 ### Rows that need a rerun after EIPs PR 12932
 
 Every gas value marked † comes from a transaction or prefix that carries a leanSPHINCS proof frame of the devnet build of 15 to 17 December 2026: a 5,746-octet proof at 21,200 gas plus 100 warm access. ethereum/EIPs PR 12932, open at the time of writing, changes leanSPHINCS to a 40-octet public key and a 40-octet message, a proof input of 6,854 octets and a price of 23,500 gas. Those values are not valid under it and need a rerun once the devnet follows it. Calculated, not measured: the proof input grows by 1,108 octets, which adds 70,912 gas of calldata floor (64 gas per octet), and the proof frame adds 2,300 gas of execution to the validation prefix. Under the PR the verifier takes the 40-octet public key itself instead of a hash, so the definition of `claim_key`, and with it the meta-address length, needs review too.
+
+Marks. † is a measured value, or a value calculated from measured values, that includes a leanSPHINCS proof frame. ‡ is a leanSPHINCS price taken from a specification, which the PR changes to 23,500. Two kinds of value depend on leanSPHINCS without a mark:
+
+- Differences of two † values whose transactions carry the same proof frame, such as the 365,428 of M6 and the 362,106 and 365,428 of the sender deploy comparison. Both sides move by the same amount while the calldata floor binds, so they are expected to stay. A rerun confirms or corrects that.
+- Definitions that depend on the public key: `claim_key` as `keccak256(pk)` in Meta-address, the 1303-octet meta-address length, which stays only while `claim_key` keeps 32 octets, and the proof frame data `pk || sig` in First spend.
+
+The leanSPHINCS public keys in the test vectors of the PQ Stealth Key Derivation ERC come from the same devnet build (36 octets) and need to be regenerated as well. The seeds there do not change.
 
 Values that carry no leanSPHINCS proof stay as measured: payments, announcements, the registration, the EIP-7851 migration, the factory calls, the secp256k1 proof frame and all state gas values.
 
@@ -305,7 +312,7 @@ To be run with the ecrecover lockout harness (repository `siriusthemaster/ecreco
 7. Third party deploys `A` first. Expected: harmless, the recipient spends with the basic prefix. Measurement build: three outputs deployed by another account, each spent by its owner without a `deploy` frame, all frame statuses 0x1 (M6 below).
 8. Pre-break ECDSA attacker with `k_spend + t`. Expected: cannot spend in `MODE_PQ` or `MODE_AND`.
 9. The account never calls `ecrecover`, so [EIP-8151](./eip-8151.md) does not change its behaviour (harness lockout cases).
-10. Validation prefix gas against 100,000 and 300,000 caps, with the factory call included. Measurement build: 36,999 used; a limit sum of 100,000 is accepted, 100,001 and 300,000 are not (see Gas).
+10. Validation prefix gas against 100,000 and 300,000 caps, with the factory call included. Measurement build: 36,999† used; a limit sum of 100,000 is accepted, 100,001 and 300,000 are not (see Gas).
 
 ## Security Considerations
 
