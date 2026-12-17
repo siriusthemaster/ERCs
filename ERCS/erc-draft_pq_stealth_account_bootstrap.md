@@ -130,11 +130,11 @@ Figures come from a specification, a public receipt or our own measurements. The
 
 | Item | Gas | Source |
 | --- | --- | --- |
-| `LEANSPHINCS_VERIFIER` proof frame, proof of 5,746 octets | 21,300 | frame receipt of the first spend below (EIP-8141 price 21,200 plus 100 warm access) |
+| `LEANSPHINCS_VERIFIER` proof frame, proof of 5,746 octets | 21,300† | frame receipt of the first spend below (EIP-8141 price 21,200 plus 100 warm access) |
 | `VERIFY` frame of the account (self verify, approve) | 5,293 | same frame receipts |
 | `SENDER` frame, value transfer to an existing account | 3,000 | same |
-| Whole frame transaction with those three frames, transfer to an existing account | 385,184 | tx `0x07bca45e7307f34a83d773454dc785b63dd924cfd8d74891c34e4300fe92c9da` |
-| The same frame transaction sweeping to a fresh address | 568,976 | tx `0x0597268b690b3eca9351d353d11bb3d6a2dd0e714e25f9154131c06025b0a059` |
+| Whole frame transaction with those three frames, transfer to an existing account | 385,184† | tx `0x07bca45e7307f34a83d773454dc785b63dd924cfd8d74891c34e4300fe92c9da` |
+| The same frame transaction sweeping to a fresh address | 568,976† | tx `0x0597268b690b3eca9351d353d11bb3d6a2dd0e714e25f9154131c06025b0a059` |
 | State gas of creating a new account ([EIP-8037](./eip-8037.md)) | 183,600 | state gas of the sweep frame receipt, 1,530 x 120 octets |
 | ERC-5564 payment of ETH to a fresh address, type 2 | 204,600 | tx `0xe62c403dbd591455c3094270a4f8cea8558720a6d81c32d4e97f27c31c6e6f7f` |
 | ERC-5564 announcement, scheme 3 | 105,368 | tx `0x78672347023e4c09454cb8b0d3932eb86bcb465abf334f5856ab1eb18f21fc59` |
@@ -162,11 +162,11 @@ Measured on hegota-devnet-0 (chain id 705632405) on 16 December 2026, blocks 165
 | Case | Gas of the transaction | Validation prefix, execution gas used | State gas of the `deploy` frame | Block | Transaction |
 | --- | --- | --- | --- | --- | --- |
 | Factory call by another account, `A` never held ETH | 572,164 | does not apply | 529,380 | 16525 | `0x12963a26ece30cd8199c15a19aeeef8f254eaabc060212b29a14a971e0526457` |
-| Self paid, `MODE_PQ` | 757,716 | 36,999 | 345,780 | 16527 | `0x2e49d68139f36c19795846a81021df832caeaf76326ad5c2e4e1fdc920182396` |
-| Self paid, `MODE_AND` | 768,084 | 40,141 | 345,780 | 16569 | `0x916e3beb0cd4b1ec43a30364bf89d80808ede4913c0b6a828cea2f2cd4ffdf4a` |
-| Sponsored, `MODE_PQ`, `A` held 1,000 wei | 770,068 | 48,703 | 345,780 | 16602 | `0x9e9808c7282cf937394c796b83e7844d4a06f2496d0cc7fb7edc41bc7e91fa32` |
-| Sponsored, `MODE_PQ`, `A` held nothing | 948,164 | 48,703 | 529,380 | 16607 | `0xb7491d89960a4f56e561ee715925830893c1d25bfcf6b06af80d64c46567bd9f` |
-| Sponsored, `MODE_AND`, `A` held ETH | 780,436 | 51,845 | 345,780 | 16614 | `0xc508a96a6e941afacf22f983a37658221b7dd5f1604f36f6cf2ff2f8d3037536` |
+| Self paid, `MODE_PQ` | 757,716† | 36,999† | 345,780 | 16527 | `0x2e49d68139f36c19795846a81021df832caeaf76326ad5c2e4e1fdc920182396` |
+| Self paid, `MODE_AND` | 768,084† | 40,141† | 345,780 | 16569 | `0x916e3beb0cd4b1ec43a30364bf89d80808ede4913c0b6a828cea2f2cd4ffdf4a` |
+| Sponsored, `MODE_PQ`, `A` held 1,000 wei | 770,068† | 48,703† | 345,780 | 16602 | `0x9e9808c7282cf937394c796b83e7844d4a06f2496d0cc7fb7edc41bc7e91fa32` |
+| Sponsored, `MODE_PQ`, `A` held nothing | 948,164† | 48,703† | 529,380 | 16607 | `0xb7491d89960a4f56e561ee715925830893c1d25bfcf6b06af80d64c46567bd9f` |
+| Sponsored, `MODE_AND`, `A` held ETH | 780,436† | 51,845† | 345,780 | 16614 | `0xc508a96a6e941afacf22f983a37658221b7dd5f1604f36f6cf2ff2f8d3037536` |
 
 Execution gas per frame in these transactions: leanSPHINCS proof 21,300, secp256k1 proof 3,100 (for `MODE_AND`, and for the signature of the sponsor), `deploy` 15,310, `VERIFY` of the account 389 in `MODE_PQ` and 431 in `MODE_AND`, `pay` 8,604, and `user_op` 12,295 for one ETH transfer or 170 for an empty batch. The `deploy` frame used 15,310 in every case. All frame statuses are 0x1.
 
@@ -209,15 +209,15 @@ Runs. All on hegota-devnet-0 (chain id 705632405) with fresh devnet keys.
 | Run | Setup | Values to report | Result |
 | --- | --- | --- | --- |
 | M1 | A `DEFAULT` frame of another account calls `FACTORY` for an `A` that never held ETH | execution gas of the factory call; state gas of code plus account | execution 15,310, state 529,380 (code 345,780, account 183,600), one output, block 16525 |
-| M2 | Self-paid first spend, `MODE_PQ`, `A` funded with ETH | execution and state gas of every frame; gas of the whole transaction | transaction 757,716, prefix 36,999, block 16527; frames above |
+| M2 | Self-paid first spend, `MODE_PQ`, `A` funded with ETH | execution and state gas of every frame; gas of the whole transaction | transaction 757,716†, prefix 36,999†, block 16527; frames above |
 | M3 | M2 with the execution limits of the validation prefix summing to 100,000, 100,001, 300,000 and 300,001 | accepted or rejected by the public RPC; included or not | 100,000 accepted and included in block 16529; 100,001, 300,000 and 300,001 rejected by the RPC and not included |
 | M4 | Sponsored first spend through the canonical paymaster, `A` holds only tokens | as M2, plus the `pay` and `post_op` frames and the state gas limits of the prefix | measured without tokens: blocks 16602 and 16607; a token-only output, the reimbursement and `post_op` are not measured yet |
-| M5 | M2 in `MODE_AND` | as M2, plus the secp256k1 proof frame | transaction 768,084, secp256k1 proof frame 3,100, block 16569 |
-| M6 | M2 after a third party deployed `A`, so without the `deploy` frame | as M2; the difference to M2 is the full cost of deploying inside the spend | not measured yet |
+| M5 | M2 in `MODE_AND` | as M2, plus the secp256k1 proof frame | transaction 768,084†, secp256k1 proof frame 3,100, block 16569 |
+| M6 | M2 after a third party deployed `A`, so without the `deploy` frame | as M2; the difference to M2 is the full cost of deploying inside the spend | owner spend 392,288† on three outputs, prefix 21,689† of a 27,300 limit; difference to M2 365,428; blocks 17321 to 17338, see below |
 
 Method.
 
-1. M1, M2, M4, M5 and M6 are each repeated for at least three different outputs. A value that differs between repeats is reported as a range with its cause. This is still open: the results above are single transactions per case. Only the execution gas of the `deploy` frame was read on more outputs, with the same value on all seven.
+1. M1, M2, M4, M5 and M6 are each repeated for at least three different outputs. A value that differs between repeats is reported as a range with its cause. This is still open for M1 to M5: their results above are single transactions per case. Only the execution gas of the `deploy` frame was read on more outputs, with the same value on all seven. M6 was run on three funded outputs and one empty output.
 2. Gas is read from the frame receipts (`gas_used.execution` and `gas_used.state`), and success from the frame statuses, not from the top-level `status`.
 3. The whole transaction is reported next to its calldata floor. The floor is expected to bind as in the measured spend, and the `deploy` frame adds its data (`salt || initcode`) to it. State gas is paid on top of the floor.
 4. Each result names the length and hash of the runtime code, the hash of `initcode`, the client version, the block and the transaction hash. State gas depends on `L`, so a result for another account is not a result for the reference account.
@@ -225,6 +225,50 @@ Method.
 6. A run that is rejected or not included is reported as such, with the answer of the RPC.
 
 The 5,293 gas of the `VERIFY` frame above is that of the EIP-7851 template. The account of this ERC checks `key_id` and the claim in its own code, and its `VERIFY` frame used 389 gas in `MODE_PQ` and 431 in `MODE_AND` in the measurement build.
+
+### Spend after a third party deploy (M6)
+
+Measured on hegota-devnet-0 (chain id 705632405) on 16 December 2026, blocks 17319 to 17338, with the measurement build of the account (226 octets of runtime code). The other account that calls `FACTORY` was the account that funded the run, not an independent party. Its deploys are type 2 transactions, whose receipts do not split execution and state gas.
+
+| Case | Step | Gas of the transaction | Validation prefix, execution gas used / limit | Block | Transaction |
+| --- | --- | --- | --- | --- | --- |
+| Control (M2) | Self paid first spend with the `deploy` frame | 757,716† | 36,999† / 43,588 | 17321 | `0x03cab5630b15e988e27469277ab08378739998ec9a5660007c6cb325c631a694` |
+| Output 1 | Factory call by another account, `A` holds 0.05 ETH | 377,118 | does not apply | 17323 | `0x374e57030ae7d944d6936cd4c73e40af6d2587eb6fc955a880158646cb23efac` |
+| Output 1 | Owner spend, no `deploy` frame | 392,288† | 21,689† / 27,300 | 17325 | `0x2bcc615efb09b3f312b820f434e2a0375cf2ec48c46851716f07f3e83e190ac9` |
+| Output 2 | Factory call by another account, `A` holds 0.05 ETH | 377,118 | does not apply | 17327 | `0xa1fc6918c0ad196b1eb41ca2869d4a0248778cfb024da55a2932568d84d67049` |
+| Output 2 | Owner spend, no `deploy` frame | 392,288† | 21,689† / 27,300 | 17329 | `0xcd02791c4a8fd68fabd133f2a36c9ece97d7320285b3c407fd796c4119a54af3` |
+| Output 3 | Factory call by another account, `A` holds 0.05 ETH | 377,118 | does not apply | 17331 | `0xb2e7cbb0818ec38ffb404f99fc54dad08e940f1c9d5bf149cf378ddecbca990f` |
+| Output 3 | Owner spend, no `deploy` frame | 392,288† | 21,689† / 27,300 | 17333 | `0x998f2ed6f44dbc85582fc3f965f37ae680d190b5f9f8d7c37fe3382f8748f7f2` |
+| Empty output | Factory call by another account, `A` holds nothing | 560,718 | does not apply | 17334 | `0x1847ee863580c1fc09c8e7c242f5fd392f6f42298bbcc7bfba9c86624e4bab76` |
+| Empty output | Payment to the deployed `A` | 21,041 | does not apply | 17336 | `0xf46128d0c315fe24f8704145af473331e8e039f7cb147ee165b092db8799bdb8` |
+| Empty output | Owner spend, no `deploy` frame | 392,288† | 21,689† / 27,300 | 17338 | `0x46038d824c2b2168b302df8448455a4285d8acbc42622a22aa0b3b156e185ad3` |
+
+Frames of the four owner spends, the same in all, all status 0x1: leanSPHINCS proof 21,300†, `VERIFY` 389, `user_op` 12,295, state gas 0.
+
+Reading the 365,428. The owner spend costs 365,428 less than the control (757,716 minus 392,288): 345,780 of state gas for the code, which the account that deploys pays instead, and 19,648 of calldata floor on the `deploy` frame data. The factory call for an output that holds nothing costs 183,600 more than for a funded output (560,718 minus 377,118), the state gas of the new account. Factory calls with a zero octet in the salt were 12 gas cheaper in other runs, so 377,118 is not a constant. The tool, receipts and raw RPC answers are in the repository `siriusthemaster/erc8441-hegota-lifecycle`, folder `runs/20261216T211158Z-pqsab-third-party`.
+
+### Sender deploys and funds `A` (measured alternative)
+
+This ERC says the sender MUST NOT deploy `A`. To show what that rule costs and buys, one run measured the opposite: the sender calls `FACTORY` with the payment as value, so `A` is deployed and funded in one call, and the recipient's first spend has no `deploy` frame. Measured on hegota-devnet-0 on 17 December 2026, blocks 21427 to 21437, with the same measurement build. The sender was the account that funded the run.
+
+| Case | Step | Gas of the transaction | Block | Transaction |
+| --- | --- | --- | --- | --- |
+| Control (this ERC) | Payment to the counterfactual `A` | 204,600 | 21427 | `0x5c3fbaf6eb122def3787b6c343295a1bb3b1a5d53ae47b5f0bc37cbcbd1320e7` |
+| Control (this ERC) | First spend with the `deploy` frame | 757,716† | 21428 | `0x720eff1d6da20c34c322410a0fe39e1c4ca2910fc42df257ac9b9b503d90e28a` |
+| Output 1 | Factory call by the sender with 0.05 ETH | 566,706 | 21429 | `0xdb81e373980553b2c20488b87991047c8f089577b3bdd58c50d41ad35599f541` |
+| Output 1 | First spend, no `deploy` frame | 392,288† | 21431 | `0x9db880c41a6ef00a8957c96be69dff205fe863db62e1c2e478ed1ab216e3691e` |
+| Output 2 | Factory call by the sender with 0.05 ETH | 566,706 | 21432 | `0x7307ff3523860bde1875356fa1214a14fe3e6c22dbbe09bb768362fdafe79da8` |
+| Output 2 | First spend, no `deploy` frame | 392,288† | 21434 | `0x7b87e19a870b9352e380c120aa6e7967ff3edcd89ec7c6b51a03fe4ed58a2ffc` |
+| Output 3 | Factory call by the sender with 0.05 ETH | 566,718 | 21435 | `0x9221bcfead280140c688d1c00d108e4a1debe0bbb63b74fd2826296ef38b0b8d` |
+| Output 3 | First spend, no `deploy` frame | 392,288† | 21437 | `0x35b17aa8b12b6df128c78d8dc50afb88df29d5d75b6b101eaddee5915559d859` |
+
+Payment plus first spend: 962,316 under this ERC and 958,994 when the sender deploys (output 1). The sender pays 362,106 more and the recipient 365,428 less. The totals are about the same; the cost moves from recipient to sender. In return the code, and with it `key_id`, is on chain while the output is unspent, which links the output to the meta-address before the spend. That is the reason for the rule. The third factory call was 12 gas more than the other two, probably a zero octet in the salt (not checked). Files: same repository, folder `runs/20261217T105630Z-pqsab-born-pq`.
+
+### Rows that need a rerun after EIPs PR 12932
+
+Every gas value marked † comes from a transaction or prefix that carries a leanSPHINCS proof frame of the devnet build of 15 to 17 December 2026: a 5,746-octet proof at 21,200 gas plus 100 warm access. ethereum/EIPs PR 12932, open at the time of writing, changes leanSPHINCS to a 40-octet public key and a 40-octet message, a proof input of 6,854 octets and a price of 23,500 gas. Those values are not valid under it and need a rerun once the devnet follows it. Calculated, not measured: the proof input grows by 1,108 octets, which adds 70,912 gas of calldata floor (64 gas per octet), and the proof frame adds 2,300 gas of execution to the validation prefix. Under the PR the verifier takes the 40-octet public key itself instead of a hash, so the definition of `claim_key`, and with it the meta-address length, needs review too.
+
+Values that carry no leanSPHINCS proof stay as measured: payments, announcements, the registration, the EIP-7851 migration, the factory calls, the secp256k1 proof frame and all state gas values.
 
 ## Backwards Compatibility
 
@@ -242,7 +286,7 @@ To be run with the ecrecover lockout harness (repository `siriusthemaster/ecreco
 4. Forged leanSPHINCS signature. Expected: the transaction is invalid at the proof frame and never reaches the account.
 5. Wrong `claim_key` (valid signature under another key). Expected: `VERIFY` reverts on the `key_id` check, transaction invalid.
 6. `MODE_AND` without the secp256k1 claim. Expected: invalid. Measurement build: the RPC returned the hash `0x3c4e6cd4c6651ef010d95559575b7498242c90bf80915a117e3a67fedcb0663a` without an error, the transaction was not included within 90 seconds, and `A` has no code.
-7. Third party deploys `A` first. Expected: harmless, the recipient spends with the basic prefix.
+7. Third party deploys `A` first. Expected: harmless, the recipient spends with the basic prefix. Measurement build: three outputs deployed by another account, each spent by its owner without a `deploy` frame, all frame statuses 0x1 (M6 below).
 8. Pre-break ECDSA attacker with `k_spend + t`. Expected: cannot spend in `MODE_PQ` or `MODE_AND`.
 9. The account never calls `ecrecover`, so [EIP-8151](./eip-8151.md) does not change its behaviour (harness lockout cases).
 10. Validation prefix gas against 100,000 and 300,000 caps, with the factory call included. Measurement build: 36,999 used; a limit sum of 100,000 is accepted, 100,001 and 300,000 are not (see Gas).
