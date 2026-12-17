@@ -119,7 +119,7 @@ kem_seed        = ML-KEM-768 component of view_node // d || z
 seed_8441       = spending_seed || viewing_ec_seed || kem_seed // 128 octets, ERC-8441 Section 2.1
 ```
 
-`seed_8441` is the 128-octet key generation seed of ERC-8441 and goes through that ERC's key generation unchanged. Its three parts come from distinct HKDF inputs, so they are independent as ERC-8441 requires. If a part equals another part (ERC-8441 then fails key generation), the wallet MUST move to the next `index`. This happens with negligible probability.
+`seed_8441` is the 128-octet key generation seed of ERC-8441 and goes through that ERC's key generation unchanged. Its three parts come from distinct HKDF inputs, so they are independent as ERC-8441 requires. If `spending_seed` equals `viewing_ec_seed`, `d` or `z` (ERC-8441 Section 2.1 then fails key generation), the wallet MUST move to the next `index`. This happens with negligible probability.
 
 A scheme with PQ spending, such as the PQ stealth account bootstrap ERC, adds its spending signature key as a further component of the `ROLE_SPEND` node, for example `leanSPHINCS`.
 
